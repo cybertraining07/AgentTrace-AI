@@ -1,0 +1,34 @@
+AI Research Agents
+
+An AI research agent is a software system that uses artificial intelligence
+to investigate questions, retrieve relevant information, and generate
+evidence-based responses.
+
+A typical research agent includes several components:
+
+1. Language Model
+The language model interprets user questions, reasons about information,
+and generates responses.
+
+2. Knowledge Retrieval
+The retrieval system searches documents and databases for relevant information.
+
+3. Tools
+Tools allow the agent to perform tasks such as document search,
+calculations, and external API requests.
+
+4. Observability
+Observability tracks model calls, tool executions, latency, token usage,
+and failures.
+
+5. Evaluation
+Evaluation measures answer quality, retrieval relevance, reliability,
+and performance.
+
+6. Optimization
+Performance optimization reduces unnecessary model calls, improves
+retrieval efficiency, and minimizes response latency.
+
+AgentTrace AI uses Ollama and Qwen3 for local language-model inference,
+SQLite for structured storage, and Sentry for application monitoring
+and AI execution tracing.

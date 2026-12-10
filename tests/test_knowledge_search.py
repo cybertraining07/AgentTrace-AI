@@ -54,3 +54,39 @@ def test_search_handles_missing_directory(tmp_path):
     search = KnowledgeSearch(tmp_path / "missing")
 
     assert search.search("anything") == []
+def test_component_query_returns_all_numbered_sections(tmp_path):
+    knowledge_file = tmp_path / "ai_research.txt"
+
+    knowledge_file.write_text(
+        "AI research agents have several components:\n\n"
+        "1. Language Model\nThe model generates responses.\n\n"
+        "2. Knowledge Retrieval\nRetrieves relevant information.\n\n"
+        "3. Tools\nTools perform tasks.\n\n"
+        "4. Observability\nTracks execution and latency.\n\n"
+        "5. Evaluation\nMeasures answer quality.\n\n"
+        "6. Optimization\nImproves performance.",
+        encoding="utf-8",
+    )
+
+    search = KnowledgeSearch(tmp_path)
+
+    results = search.search(
+        "What are the main components of an AI research agent?",
+        top_k=10,
+    )
+
+    retrieved_content = "\n".join(
+        item["content"] for item in results
+    )
+
+    expected_sections = [
+        "Language Model",
+        "Knowledge Retrieval",
+        "Tools",
+        "Observability",
+        "Evaluation",
+        "Optimization",
+    ]
+
+    for section in expected_sections:
+        assert section in retrieved_content

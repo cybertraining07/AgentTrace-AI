@@ -29,7 +29,7 @@ class ResearchAgent:
                 "agent.operation": "research",
             })
 
-            documents = self.knowledge.search(question, top_k=3)
+            documents = self.knowledge.search(question, top_k=10)
 
             context = "\n\n".join(
                 f"Source: {item['source']}\n{item['content']}"
@@ -39,13 +39,25 @@ class ResearchAgent:
             if not context:
                 context = "No relevant documents were found."
 
-            prompt = f"""You are AgentTrace AI, a research assistant.
+            prompt = f"""You are AgentTrace AI, a precise and complete research assistant.
 
-Answer the user's question using the supplied knowledge base.
+Your task is to answer the user's question using the supplied knowledge base.
 
-If the knowledge base does not contain enough information, clearly
-state that limitation. Do not invent facts or claim that unsupported
-information came from the documents.
+RESEARCH COMPLETENESS REQUIREMENTS:
+
+1. Read every supplied knowledge-base passage before answering.
+2. Identify all numbered sections and their headings that are relevant
+   to the user's question.
+3. If the user asks for the main components, include EVERY documented
+   component, not just the first few.
+4. Preserve the exact component names used in the knowledge base.
+5. Explain each component briefly using its documented description.
+6. Do not invent additional components or replace documented headings
+   with unrelated concepts.
+7. Before finishing, check that every relevant numbered section
+   has been covered.
+8. If the knowledge base does not provide enough information,
+   clearly explain that limitation.
 
 KNOWLEDGE BASE:
 {context}
@@ -53,7 +65,8 @@ KNOWLEDGE BASE:
 RESEARCH QUESTION:
 {question}
 
-Provide a clear, concise answer.
+Write a numbered answer with one section for every relevant
+documented component. Be complete, accurate, and concise.
 """
 
             result = self.llm.generate(prompt)

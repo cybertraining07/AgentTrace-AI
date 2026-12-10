@@ -1,5 +1,6 @@
 import sentry_sdk
 
+from agenttrace.evaluation.evaluator import ResearchEvaluator
 from agenttrace.llm.ollama_client import OllamaClient
 from agenttrace.tools.knowledge_search import KnowledgeSearch
 
@@ -8,9 +9,14 @@ class ResearchAgent:
     def __init__(self):
         self.llm = OllamaClient()
         self.knowledge = KnowledgeSearch()
+        self.evaluator = ResearchEvaluator()
 
-    def research(self, question: str) -> dict:
-        """Retrieve relevant knowledge and generate a grounded answer."""
+    def research(
+        self,
+        question: str,
+        expected_facts: list[str] | None = None,
+    ) -> dict:
+        """Retrieve knowledge, generate an answer, and optionally evaluate it."""
 
         question = question.strip()
 
@@ -51,10 +57,11 @@ Provide a clear, concise answer.
 """
 
             result = self.llm.generate(prompt)
+            answer = result["response"]
 
-            return {
+            response = {
                 "question": question,
-                "answer": result["response"],
+                "answer": answer,
                 "sources": [
                     {
                         "source": item["source"],
@@ -67,3 +74,27 @@ Provide a clear, concise answer.
                 "completion_tokens": result["completion_tokens"],
                 "total_duration_ns": result["total_duration_ns"],
             }
+
+            if expected_facts is not None:
+                evaluation = self.evaluator.evaluate(
+                    question=question,
+                    answer=answer,
+                    expected_facts=expected_facts,
+                    retrieved_documents=documents,
+                )
+
+                response["evaluation"] = {
+                    "answer_coverage": evaluation.answer_coverage,
+                    "retrieval_relevance": evaluation.retrieval_relevance,
+                    "matched_facts": evaluation.matched_facts,
+                    "missing_facts": evaluation.missing_facts,
+                    "passed": evaluation.passed,
+                }
+
+                sentry_sdk.set_attributes({
+                    "evaluation.answer_coverage": evaluation.answer_coverage,
+                    "evaluation.retrieval_relevance": evaluation.retrieval_relevance,
+                    "evaluation.passed": evaluation.passed,
+                })
+
+            return response

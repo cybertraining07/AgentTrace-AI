@@ -31,10 +31,15 @@ class FakeLLM:
         }
 
 
-def test_research_agent_returns_grounded_answer():
+def create_agent():
     agent = ResearchAgent()
     agent.knowledge = FakeKnowledgeSearch()
     agent.llm = FakeLLM()
+    return agent
+
+
+def test_research_agent_returns_grounded_answer():
+    agent = create_agent()
 
     result = agent.research("What does observability track?")
 
@@ -52,12 +57,65 @@ def test_research_agent_rejects_empty_question():
 
 
 def test_research_agent_handles_no_matching_documents():
-    agent = ResearchAgent()
-    agent.knowledge = FakeKnowledgeSearch()
+    agent = create_agent()
     agent.knowledge.search = lambda query, top_k=3: []
-    agent.llm = FakeLLM()
 
     result = agent.research("What is observability?")
 
     assert result["sources"] == []
     assert "does not contain enough information" in result["answer"]
+
+
+def test_research_agent_evaluates_answer():
+    agent = create_agent()
+
+    result = agent.research(
+        "What does observability track?",
+        expected_facts=[
+            "model calls",
+            "latency",
+            "token usage",
+        ],
+    )
+
+    evaluation = result["evaluation"]
+
+    assert evaluation["answer_coverage"] == 1.0
+    assert evaluation["retrieval_relevance"] == 1.0
+    assert evaluation["passed"] is True
+    assert evaluation["missing_facts"] == []
+
+
+def test_research_agent_detects_incomplete_answer():
+    agent = create_agent()
+
+    agent.llm.generate = lambda prompt: {
+        "response": "Observability tracks model calls.",
+        "model": "qwen3:4b-instruct",
+        "prompt_tokens": 50,
+        "completion_tokens": 8,
+        "total_duration_ns": 1_000_000_000,
+    }
+
+    result = agent.research(
+        "What does observability track?",
+        expected_facts=[
+            "model calls",
+            "latency",
+            "token usage",
+        ],
+    )
+
+    evaluation = result["evaluation"]
+
+    assert evaluation["answer_coverage"] == 0.3333
+    assert evaluation["passed"] is False
+    assert evaluation["missing_facts"] == ["latency", "token usage"]
+
+
+def test_research_agent_skips_evaluation_when_expected_facts_omitted():
+    agent = create_agent()
+
+    result = agent.research("What does observability track?")
+
+    assert "evaluation" not in result

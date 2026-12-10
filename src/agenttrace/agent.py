@@ -1,3 +1,4 @@
+
 import sentry_sdk
 
 from agenttrace.evaluation.evaluator import ResearchEvaluator
@@ -89,25 +90,29 @@ documented component. Be complete, accurate, and concise.
             }
 
             if expected_facts is not None:
-                evaluation = self.evaluator.evaluate(
-                    question=question,
-                    answer=answer,
-                    expected_facts=expected_facts,
-                    retrieved_documents=documents,
-                )
+                with sentry_sdk.start_span(
+                    name="agent.evaluate"
+                ) as evaluation_span:
 
-                response["evaluation"] = {
-                    "answer_coverage": evaluation.answer_coverage,
-                    "retrieval_relevance": evaluation.retrieval_relevance,
-                    "matched_facts": evaluation.matched_facts,
-                    "missing_facts": evaluation.missing_facts,
-                    "passed": evaluation.passed,
-                }
+                    evaluation = self.evaluator.evaluate(
+                        question=question,
+                        answer=answer,
+                        expected_facts=expected_facts,
+                        retrieved_documents=documents,
+                    )
 
-                sentry_sdk.set_attributes({
-                    "evaluation.answer_coverage": evaluation.answer_coverage,
-                    "evaluation.retrieval_relevance": evaluation.retrieval_relevance,
-                    "evaluation.passed": evaluation.passed,
-                })
+                    evaluation_span.set_attributes({
+                        "evaluation.answer_coverage": evaluation.answer_coverage,
+                        "evaluation.retrieval_relevance": evaluation.retrieval_relevance,
+                        "evaluation.passed": evaluation.passed,
+                    })
+
+                    response["evaluation"] = {
+                        "answer_coverage": evaluation.answer_coverage,
+                        "retrieval_relevance": evaluation.retrieval_relevance,
+                        "matched_facts": evaluation.matched_facts,
+                        "missing_facts": evaluation.missing_facts,
+                        "passed": evaluation.passed,
+                    }
 
             return response

@@ -13,8 +13,8 @@ init_sentry()
 
 app = FastAPI(
     title="AgentTrace AI",
-    description="An observable and evaluated AI research agent.",
-    version="0.1.0",
+    description="An observable, evaluated AI research agent.",
+    version="0.2.0",
 )
 
 research_agent = ResearchAgent()
@@ -27,12 +27,17 @@ class ResearchRequest(BaseModel):
         description="The research question to investigate.",
     )
 
+    expected_facts: list[str] | None = Field(
+        default=None,
+        description="Optional facts used to evaluate answer completeness.",
+    )
+
 
 @app.get("/")
 async def home():
     return {
         "message": "AgentTrace AI is running",
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
 
 
@@ -44,7 +49,10 @@ async def health():
 @app.post("/research")
 async def research(request: ResearchRequest):
     try:
-        result = research_agent.research(request.question)
+        result = research_agent.research(
+            question=request.question,
+            expected_facts=request.expected_facts,
+        )
         return result
 
     except ValueError as error:

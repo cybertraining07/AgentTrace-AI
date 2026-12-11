@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 
 
@@ -14,7 +15,7 @@ class EvaluationResult:
 
 
 class ResearchEvaluator:
-    """Evaluate research answers using expected factual coverage."""
+    """Evaluate answer completeness and retrieval fact coverage."""
 
     def evaluate(
         self,
@@ -48,17 +49,21 @@ class ResearchEvaluator:
             if fact.lower() not in normalized_answer
         ]
 
-        coverage = len(matched_facts) / len(expected_facts)
+        answer_coverage = len(matched_facts) / len(expected_facts)
 
-        relevant_documents = sum(
-            1 for document in retrieved_documents
-            if document.get("score", 0) > 0
-        )
+        retrieved_content = " ".join(
+            str(document.get("content", ""))
+            for document in retrieved_documents
+        ).lower()
+
+        retrieved_facts = [
+            fact
+            for fact in expected_facts
+            if fact.lower() in retrieved_content
+        ]
 
         retrieval_relevance = (
-            relevant_documents / len(retrieved_documents)
-            if retrieved_documents
-            else 0.0
+            len(retrieved_facts) / len(expected_facts)
         )
 
         return EvaluationResult(
@@ -67,7 +72,7 @@ class ResearchEvaluator:
             expected_facts=expected_facts,
             matched_facts=matched_facts,
             missing_facts=missing_facts,
-            answer_coverage=round(coverage, 4),
+            answer_coverage=round(answer_coverage, 4),
             retrieval_relevance=round(retrieval_relevance, 4),
-            passed=coverage >= minimum_coverage,
+            passed=answer_coverage >= minimum_coverage,
         )
